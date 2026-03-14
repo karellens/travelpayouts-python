@@ -1,74 +1,80 @@
-BASE_URL = 'http://www.travelpayouts.com'
-API_DATA_URL = 'http://api.travelpayouts.com/data'
+BASE_URL = 'https://www.travelpayouts.com'
+API_DATA_URL = 'https://api.travelpayouts.com/data'
+CURRENCY_URL = 'http://yasen.aviasales.ru/adaptors/currency.json'
+SUPPORTED_LOCALES = ('en', 'ru', 'de', 'fr', 'it', 'pl', 'th')
 
 
-def whereami(client, ip, locale='en', callback=None):
-    locale = locale if locale in ['en', 'ru', 'de', 'fr', 'it', 'pl', 'th'] else 'en'
+def _normalize_locale(locale):
+    if locale is None:
+        return None
 
+    return locale if locale in SUPPORTED_LOCALES else 'en'
+
+
+def _data_url(resource):
+    return '{}/{}.json'.format(API_DATA_URL, resource)
+
+
+def _data_params(locale=None):
+    normalized_locale = _normalize_locale(locale)
+
+    if normalized_locale is None:
+        return None
+
+    return {'locale': normalized_locale}
+
+
+def whereami(client, ip=None, locale=None, callback=None):
     params = {
+        'locale': _normalize_locale(locale),
         'ip': ip,
-        'locale': locale
+        'callback': callback,
     }
 
     if callback:
-        params["callback"] = callback
+        return client._get(BASE_URL + '/whereami', params, response_type='text')
 
-    return client._get(BASE_URL+"/whereami", params)
+    return client._get(BASE_URL + '/whereami', params)
 
 
-def countries(client):
+def countries(client, locale=None):
     """Returns a file with a list of countries from the database.
 
     :rtype: list of countries
     """
-
-    data = client._get(API_DATA_URL+"/countries.json")
-
-    return data
+    return client._get(_data_url('countries'), _data_params(locale))
 
 
-def cities(client):
+def cities(client, locale=None):
     """Returns a file with a list of cities from the database.
 
     :rtype: list of cities
     """
-
-    data = client._get(API_DATA_URL+"/cities.json")
-
-    return data
+    return client._get(_data_url('cities'), _data_params(locale))
 
 
-def airports(client):
+def airports(client, locale=None):
     """Returns a file with a list of airports from the database.
 
     :rtype: list of airports
     """
-
-    data = client._get(API_DATA_URL+"/airports.json")
-
-    return data
+    return client._get(_data_url('airports'), _data_params(locale))
 
 
-def airlines(client):
+def airlines(client, locale=None):
     """Returns a file with a list of airlines from the database.
 
-    :rtype: list of airports
+    :rtype: list of airlines
     """
-
-    data = client._get(API_DATA_URL+"/airlines.json")
-
-    return data
+    return client._get(_data_url('airlines'), _data_params(locale))
 
 
-def airlines_alliances(client):
+def airlines_alliances(client, locale=None):
     """Returns a file with a list of alliances from the database.
 
     :rtype: list of alliances
     """
-
-    data = client._get(API_DATA_URL+"/airlines_alliances.json")
-
-    return data
+    return client._get(_data_url('airlines_alliances'), _data_params(locale))
 
 
 def planes(client):
@@ -76,10 +82,7 @@ def planes(client):
 
     :rtype: list of airplanes
     """
-
-    data = client._get(API_DATA_URL+"/planes.json")
-
-    return data
+    return client._get(API_DATA_URL + '/planes.json')
 
 
 def routes(client):
@@ -87,7 +90,12 @@ def routes(client):
 
     :rtype: list of routes
     """
+    return client._get(API_DATA_URL + '/routes.json')
 
-    data = client._get(API_DATA_URL+"/routes.json")
 
-    return data
+def currency_rates(client):
+    """Returns the current rates of popular currencies to RUB.
+
+    :rtype: dict
+    """
+    return client._get(CURRENCY_URL)
